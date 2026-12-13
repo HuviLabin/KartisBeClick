@@ -12,6 +12,9 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddScoped<IBLL.IEvents, BLL.Events>();
 builder.Services.AddScoped<DAL.IDAL.IEvents,DAL.Events>();
 
+builder.Services.AddScoped<IBLL.ITop10Events, BLL.Top10Events>();
+builder.Services.AddScoped<DAL.IDAL.ITop10Events, DAL.Top10Events>();
+
 builder.Services.AddDbContext<DAL.Models.KartisBeClickContext>(options =>
 options.UseSqlServer(builder.Configuration.GetConnectionString("KartisBeClick")).LogTo(Console.WriteLine));
 

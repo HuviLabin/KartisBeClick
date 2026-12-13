@@ -1,0 +1,15 @@
+using DAL.Models;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace DAL.IDAL
+{
+    public  interface ITop10Events
+    {
+        public Task<List<Event>> GetTop10EventsAsync(DateTime date);
+
+    }
+}

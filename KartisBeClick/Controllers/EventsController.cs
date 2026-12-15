@@ -7,11 +7,10 @@ namespace KartisBeClick.Controllers
     public class EventsController : Controller
     {
         IBLL.IEvents e;
-        IBLL.ITop10Events t10e;
-        public EventsController(IBLL.IEvents e, IBLL.ITop10Events t10e)
+
+        public EventsController(IBLL.IEvents e)
         {
             this.e = e;
-            this.t10e = t10e;
         }
 
         [HttpGet]
@@ -23,7 +22,7 @@ namespace KartisBeClick.Controllers
         [HttpGet("top10")]
         public async Task<List<DTO.Events>> GetTop10Async(DateTime date)
         {
-            return await t10e.GetTop10EventsAsync(date);
+            return await e.GetTop10EventsAsync(date);
         }
 
     }

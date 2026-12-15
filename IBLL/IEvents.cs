@@ -9,5 +9,7 @@ namespace IBLL
     public interface IEvents
     {
         public Task<List<DTO.Events>> SelectAllAsync();
+
+        public Task<List<DTO.Events>> GetTop10EventsAsync(DateTime date);
     }
 }

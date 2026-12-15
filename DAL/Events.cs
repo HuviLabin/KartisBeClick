@@ -20,7 +20,13 @@ namespace DAL
             return await db.Events.ToListAsync();
         }
 
-
-
+        public async Task<List<Event>> GetTop10EventsAsync(DateTime date)
+        {
+            return await db.Events
+                .Where(ev => ev.IsActive)
+                .OrderByDescending(ev => ev.StartDateTime)
+                .Take(10)
+                .ToListAsync();
+        }
     }
 }

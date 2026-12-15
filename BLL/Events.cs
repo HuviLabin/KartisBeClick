@@ -21,6 +21,10 @@ namespace BLL
             return Converter.EventConverters.convertToDtoList(e1);
         }
 
-
+        public async Task<List<DTO.Events>> GetTop10EventsAsync(DateTime date)
+        {
+            var events = await e.GetTop10EventsAsync(date);
+            return Converter.EventConverters.convertToDtoList(events);
+        }
     }
 }

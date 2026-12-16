@@ -27,6 +27,7 @@ namespace DTO
         public decimal TotalPrice { get; set; }
 
         public DateTime CreatedAt { get; set; }
+        public List<int> SeatIds { get; set; } = new();
 
 
     }

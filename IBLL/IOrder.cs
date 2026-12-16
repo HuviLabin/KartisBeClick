@@ -11,6 +11,7 @@ namespace IBLL
         public Task<DTO.Orders?> SearchForAnOrder(string Email, string OrderNumber);
 
         Task<DTO.OrderResultDto> CreateOrder(DTO.CreateOrderDto orderDto);
+        Task<DTO.OrderResultDto> UpdateOrder(DTO.UpdateOrderDto orderDto);
 
     }
 }

@@ -26,11 +26,11 @@ namespace DAL
 
         public async Task<DAL.Models.Order?> SearchForAnOrder(string email, string orderNumber)
         {
-            var orderEntity = await db.Orders
-                .Where(o => o.OrderNumber == orderNumber && o.Email == email)
-                .FirstOrDefaultAsync();
-
-            return orderEntity;
+            return await db.Orders
+                .Include(o => o.OrderSeats)
+                .FirstOrDefaultAsync(o =>
+                    o.Email == email &&
+                    o.OrderNumber == orderNumber);
         }
 
         public async Task<DAL.Models.Event?> GetEventById(int eventId)
@@ -67,12 +67,17 @@ namespace DAL
 
         public async Task<DAL.Models.Order?> CreateOrder(DAL.Models.Order order)
         {
+            await using var transaction = await db.Database.BeginTransactionAsync();
             try
             {
-                if (db.Entry(order).State == EntityState.Detached)
-                    db.Orders.Add(order);
-
+                // The required unique column needs a value until SQL Server generates the Id.
+                order.OrderNumber = Guid.NewGuid().ToString("N")[..20];
+                db.Orders.Add(order);
                 await db.SaveChangesAsync();
+
+                order.OrderNumber = $"TK-{100000L + order.Id}";
+                await db.SaveChangesAsync();
+                await transaction.CommitAsync();
 
                 return order;
             }
@@ -91,5 +96,49 @@ namespace DAL
                 return null;
             }
         }
+
+        public async Task<DAL.Models.Order?> GetOrderForUpdate(string email,string orderNumber)
+        {
+            return await db.Orders
+                .Include(o => o.OrderSeats)
+                .FirstOrDefaultAsync(o =>
+                    o.Email == email &&
+                    o.OrderNumber == orderNumber);
+        }
+
+        public async Task<bool> AreSeatsAvailableForUpdate(int eventId,int orderId,List<int> seatIds)
+        {
+            bool isTaken = await db.OrderSeats
+                .AnyAsync(os =>
+                    os.EventId == eventId &&
+                    os.OrderId != orderId &&
+                    seatIds.Contains(os.SeatId));
+
+            return !isTaken;
+        }
+
+        public async Task<bool> UpdateOrder(DAL.Models.Order order,List<DAL.Models.OrderSeat> seatsToRemove)
+        {
+            try
+            {
+                db.OrderSeats.RemoveRange(seatsToRemove);
+
+                await db.SaveChangesAsync();
+
+                return true;
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                return false;
+            }
+            catch (DbUpdateException ex) when
+                (ex.InnerException is SqlException sqlEx &&
+                 (sqlEx.Number == 2601 || sqlEx.Number == 2627) &&
+                 sqlEx.Message.Contains("UQ_OrderSeats_Event_Seat"))
+            {
+                return false;
+            }
+        }
+
     }
 }

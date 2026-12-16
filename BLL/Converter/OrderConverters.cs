@@ -21,6 +21,7 @@ namespace BLL.Converter
             o.OrderNumber = order.OrderNumber;
             o.Phone = order.Phone;
             o.TermsAccepted = order.TermsAccepted;
+            o.SeatIds = order.OrderSeats.Select(os => os.SeatId).ToList();
             return o;
         }
 
@@ -36,6 +37,13 @@ namespace BLL.Converter
             order.TermsAccepted = orderDto.TermsAccepted;
 
             return order;
+        }
+        public static void UpdateModel(DAL.Models.Order order,DTO.UpdateOrderDto orderDto)
+        {
+            order.FullName = orderDto.FullName.Trim();
+            order.Email = orderDto.Email.Trim();
+            order.Phone = orderDto.Phone.Trim();
+            order.NeedsAccessibility = orderDto.NeedsAccessibility;
         }
 
     }

@@ -46,5 +46,41 @@ namespace KartisBeClick.Controllers
 
             return StatusCode(StatusCodes.Status201Created, result);
         }
+        [HttpPut("api/Order/update")]
+        public async Task<ActionResult<DTO.OrderResultDto>> UpdateOrder(
+    [FromBody] DTO.UpdateOrderDto orderDto,
+    [FromServices] IWebHostEnvironment environment)
+        {
+            if (!environment.IsDevelopment() ||
+                HttpContext.Connection.RemoteIpAddress is not { } ip ||
+                !System.Net.IPAddress.IsLoopback(ip))
+            {
+                return NotFound();
+            }
+
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
+            if (orderDto == null)
+            {
+                return BadRequest("יש לשלוח פרטי הזמנה");
+            }
+
+            var result = await o.UpdateOrder(orderDto);
+
+            if (result.IsConflict)
+            {
+                return Conflict(result);
+            }
+
+            if (!result.Success)
+            {
+                return BadRequest(result);
+            }
+
+            return Ok(result);
+        }
     }
 }

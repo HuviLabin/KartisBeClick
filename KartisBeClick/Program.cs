@@ -15,6 +15,9 @@ builder.Services.AddScoped<DAL.IDAL.IEvents,DAL.Events>();
 builder.Services.AddScoped<IBLL.IOrder, BLL.Order>();
 builder.Services.AddScoped<DAL.IDAL.IOrder, DAL.Order>();
 
+builder.Services.AddScoped<IBLL.IOrder, BLL.Order>();
+builder.Services.AddScoped<DAL.IDAL.IOrder, DAL.Order>();
+
 builder.Services.AddDbContext<DAL.Models.KartisBeClickContext>(options =>
 options.UseSqlServer(builder.Configuration.GetConnectionString("KartisBeClick")).LogTo(Console.WriteLine));
 

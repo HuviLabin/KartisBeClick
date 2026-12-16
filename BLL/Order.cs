@@ -15,10 +15,27 @@ namespace BLL
             o = order;
         }
 
-        public async Task<DTO.Orders?> SearchForAnOrder(string Email, string OrderNumber)
+        public async Task<DTO.Orders?> SearchForAnOrder(
+    string Email, string OrderNumber)
         {
-            var order = await o.SearchForAnOrder(Email, OrderNumber);
-            return order is null ? null : Converter.OrderConverters.ConvertToDTO(order);
+            // שליפת ההזמנה והמושבים מה-DAL
+            var order = await o.SearchForAnOrder(
+                Email, OrderNumber);
+
+            // בדיקה שההזמנה קיימת
+            if (order == null)
+            {
+                return null;
+            }
+
+            // המרת ההזמנה ל-DTO
+            DTO.Orders orderDto =
+                Converter.OrderConverters.ConvertToDTO(order);
+
+            // Lazy Loading - טעינת האירוע בעת הגישה אליו
+            orderDto.EventTitle = order.Event.Title;
+
+            return orderDto;
         }
 
         public async Task<DTO.OrderResultDto> CreateOrder(DTO.CreateOrderDto orderDto)

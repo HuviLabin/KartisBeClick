@@ -13,6 +13,7 @@ namespace DTO
         public string OrderNumber { get; set; } = null!;
 
         public int EventId { get; set; }
+        public string? EventTitle { get; set; }
 
         public string FullName { get; set; } = null!;
 

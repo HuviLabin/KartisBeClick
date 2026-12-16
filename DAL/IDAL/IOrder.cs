@@ -22,6 +22,7 @@ namespace DAL.IDAL
         Task<DAL.Models.Order?> CreateOrder(DAL.Models.Order order);
         Task<bool> AreSeatsAvailableForUpdate(int eventId,int orderId,List<int> seatIds);
         Task<bool> UpdateOrder(DAL.Models.Order order,List<DAL.Models.OrderSeat> seatsToRemove);
+        Task<bool> DeleteOrder(DAL.Models.Order order);
     }
 }
 

@@ -82,5 +82,52 @@ namespace KartisBeClick.Controllers
 
             return Ok(result);
         }
+
+
+        [HttpDelete("api/Order/delete/{orderNumber}")]
+        public async Task<ActionResult<DTO.OrderResultDto>> DeleteOrder(
+    [FromRoute] string orderNumber,
+    [FromHeader(Name = "X-Order-Email")] string email,
+    [FromServices] IWebHostEnvironment environment)
+        {
+            // הגבלת הפעולה לסביבת פיתוח מקומית
+            if (!environment.IsDevelopment() ||
+                HttpContext.Connection.RemoteIpAddress is not { } ip ||
+                !System.Net.IPAddress.IsLoopback(ip))
+            {
+                return NotFound();
+            }
+
+            // בדיקת תקינות הנתונים
+            if (string.IsNullOrWhiteSpace(email) ||
+                string.IsNullOrWhiteSpace(orderNumber))
+            {
+                return BadRequest("יש להזין מייל ומספר הזמנה");
+            }
+
+            // פנייה לשכבה העסקית
+            var result = await o.DeleteOrder(email, orderNumber);
+
+            // ההזמנה לא נמצאה
+            if (result == null)
+            {
+                return NotFound("לא נמצאה הזמנה עם הפרטים שהוזנו");
+            }
+
+            // התנגשות בזמן המחיקה
+            if (result.IsConflict)
+            {
+                return Conflict(result);
+            }
+
+            // המחיקה נכשלה
+            if (!result.Success)
+            {
+                return BadRequest(result);
+            }
+
+            // המחיקה הצליחה
+            return Ok(result);
+        }
     }
 }

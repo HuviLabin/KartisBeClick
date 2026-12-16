@@ -28,5 +28,24 @@ namespace DAL
                 .Take(10)
                 .ToListAsync();
         }
+
+        public async Task<DAL.Models.Event?> GetEventById(int eventId)
+        {
+            return await db.Events
+                .AsNoTracking()
+                .FirstOrDefaultAsync(e => e.Id == eventId);
+        }
+        public async Task<List<DAL.Models.Seat>> GetSeatsByEventId(
+    int eventId)
+        {
+            return await db.Seats
+                .AsNoTracking()
+                .Include(s => s.Zone)
+                .Include(s => s.OrderSeats
+                    .Where(os => os.EventId == eventId))
+                .OrderBy(s => s.RowNumber)
+                .ThenBy(s => s.SeatNumber)
+                .ToListAsync();
+        }
     }
 }

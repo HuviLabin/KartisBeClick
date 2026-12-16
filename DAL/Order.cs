@@ -139,6 +139,26 @@ namespace DAL
                 return false;
             }
         }
+        public async Task<bool> DeleteOrder(DAL.Models.Order order)
+        {
+            try
+            {
+                // מחיקת המושבים המשויכים להזמנה
+                db.OrderSeats.RemoveRange(order.OrderSeats);
+
+                // מחיקת ההזמנה
+                db.Orders.Remove(order);
+
+                // שמירת השינויים במסד הנתונים
+                await db.SaveChangesAsync();
+
+                return true;
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                return false;
+            }
+        }
 
     }
 }

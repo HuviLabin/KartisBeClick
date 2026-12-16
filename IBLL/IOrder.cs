@@ -12,6 +12,7 @@ namespace IBLL
 
         Task<DTO.OrderResultDto> CreateOrder(DTO.CreateOrderDto orderDto);
         Task<DTO.OrderResultDto> UpdateOrder(DTO.UpdateOrderDto orderDto);
+        Task<DTO.OrderResultDto?> DeleteOrder(string email,string orderNumber);
 
     }
 }

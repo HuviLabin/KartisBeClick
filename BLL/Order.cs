@@ -331,5 +331,65 @@ namespace BLL
                     existingOrder)
             };
         }
+        public async Task<DTO.OrderResultDto?> DeleteOrder(
+    string email,
+    string orderNumber)
+        {
+            // שליפת ההזמנה הקיימת
+            var existingOrder = await o.SearchForAnOrder(
+                email.Trim(),
+                orderNumber.Trim());
+
+            // בדיקה שההזמנה קיימת
+            if (existingOrder == null)
+            {
+                return null;
+            }
+
+            // שליפת האירוע
+            var currentEvent = await o.GetEventById(
+                existingOrder.EventId);
+
+            // בדיקה שהאירוע קיים
+            if (currentEvent == null)
+            {
+                return new DTO.OrderResultDto
+                {
+                    Success = false,
+                    Message = "האירוע אינו קיים"
+                };
+            }
+
+            // בדיקה שהאירוע עדיין לא התחיל
+            if (currentEvent.StartDateTime <= DateTime.Now)
+            {
+                return new DTO.OrderResultDto
+                {
+                    Success = false,
+                    Message = "לא ניתן למחוק הזמנה לאירוע שכבר התחיל"
+                };
+            }
+
+            // מחיקת ההזמנה
+            bool deleted = await o.DeleteOrder(existingOrder);
+
+            // בדיקה שהמחיקה הצליחה
+            if (!deleted)
+            {
+                return new DTO.OrderResultDto
+                {
+                    Success = false,
+                    IsConflict = true,
+                    Message = "ההזמנה השתנתה או כבר נמחקה"
+                };
+            }
+
+            // החזרת תשובה למשתמש
+            return new DTO.OrderResultDto
+            {
+                Success = true,
+                Message = "ההזמנה נמחקה בהצלחה"
+            };
+        }
     }
 }

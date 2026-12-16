@@ -10,7 +10,8 @@ namespace DAL.IDAL
     public interface IEvents
     {
         public Task<List<Event>> GetEventAsync();
-
         public Task<List<Event>> GetTop10EventsAsync(DateTime date);
+        Task<DAL.Models.Event?> GetEventById(int eventId);
+        Task<List<DAL.Models.Seat>> GetSeatsByEventId(int eventId);
     }
 }

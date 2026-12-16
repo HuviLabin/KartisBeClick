@@ -26,5 +26,30 @@ namespace BLL
             var events = await e.GetTop10EventsAsync(date);
             return Converter.EventConverters.convertToDtoList(events);
         }
+
+        public async Task<List<DTO.SeatDto>?> GetSeatsByEventId(int eventId)
+        {
+            // שליפת האירוע
+            var currentEvent = await e.GetEventById(eventId);
+
+            // בדיקה שהאירוע קיים ופעיל
+            if (currentEvent == null || !currentEvent.IsActive)
+            {
+                return null;
+            }
+
+            // בדיקה שהאירוע עדיין לא התחיל
+            if (currentEvent.StartDateTime <= DateTime.Now)
+            {
+                return null;
+            }
+
+            // שליפת המושבים
+            var seats = await e.GetSeatsByEventId(eventId);
+
+            // המרה ל-DTO וחישוב המחירים
+            return Converter.SeatConverters.ConvertToDtoList(
+                seats, currentEvent.BasePrice);
+        }
     }
 }

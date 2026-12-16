@@ -25,5 +25,24 @@ namespace KartisBeClick.Controllers
             return await e.GetTop10EventsAsync(date);
         }
 
+        [HttpGet("{eventId}/seats")]
+        public async Task<ActionResult<List<DTO.SeatDto>>>
+    GetSeatsByEventId(int eventId)
+        {
+            if (eventId <= 0)
+            {
+                return BadRequest("קוד אירוע אינו תקין");
+            }
+
+            var seats = await e.GetSeatsByEventId(eventId);
+
+            if (seats == null)
+            {
+                return NotFound("האירוע אינו קיים או אינו זמין להזמנה");
+            }
+
+            return Ok(seats);
+        }
+
     }
 }

@@ -1,0 +1,23 @@
+.navbar {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 16px 32px;
+  background-color: #1f2a44;
+}
+
+.logo {
+  color: white;
+  font-size: 22px;
+  font-weight: bold;
+}
+
+a {
+  color: #d5dbe8;
+  text-decoration: none;
+}
+
+a.active {
+  color: white;
+  border-bottom: 2px solid #f2b84b;
+}

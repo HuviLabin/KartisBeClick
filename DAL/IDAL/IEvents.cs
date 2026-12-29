@@ -1,17 +1,16 @@
-﻿using DAL.Models;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using DAL.Models;
 
-namespace DAL.IDAL
+namespace DAL.IDAL;
+
+public record EventSummary(Event Event, decimal MinMultiplier, int Available, int Accessible);
+public record SeatInfo(int Id, int RowNumber, int SeatNumber, int ZoneId, string ZoneName,
+    string Color, bool IsAccessible, decimal Multiplier, bool IsAvailable);
+public record SeatMap(decimal BasePrice, List<SeatInfo> Seats);
+
+public interface IEvents
 {
-    public interface IEvents
-    {
-        public Task<List<Event>> GetEventAsync();
-        public Task<List<Event>> GetTop10EventsAsync(DateTime date);
-        Task<DAL.Models.Event?> GetEventById(int eventId);
-        Task<List<DAL.Models.Seat>> GetSeatsByEventId(int eventId);
-    }
+    Task<List<EventSummary>> GetEventAsync(DateTime now);
+    Task<List<Event>> GetTop10EventsAsync(DateTime date);
+    Task<EventSummary?> GetEventById(int eventId);
+    Task<SeatMap?> GetSeatsByEventId(int eventId);
 }

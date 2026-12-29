@@ -8,6 +8,15 @@ namespace BLL.Converter
 {
     public class EventConverters
     {
+        public static DTO.Events FromSummary(DAL.IDAL.EventSummary item)
+        {
+            var dto = ToDtoEvent(item.Event);
+            dto.MinPrice = Math.Round(dto.BasePrice * item.MinMultiplier, 2, MidpointRounding.AwayFromZero);
+            dto.AvailableSeats = item.Available;
+            dto.AvailableAccessibleSeats = item.Accessible;
+            return dto;
+        }
+
         public static DTO.Events ToDtoEvent(DAL.Models.Event e)
         {
             DTO.Events dtoEvent = new DTO.Events();

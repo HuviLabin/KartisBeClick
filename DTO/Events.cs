@@ -16,6 +16,9 @@ namespace DTO
 
         public DateTime StartDateTime { get; set; }
 
+        public decimal MinPrice { get; set; }
+        public int AvailableSeats { get; set; }
+        public int AvailableAccessibleSeats { get; set; }
         public decimal BasePrice { get; set; }
 
         public string? ImageUrl { get; set; }

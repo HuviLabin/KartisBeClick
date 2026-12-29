@@ -14,6 +14,7 @@ namespace DTO
 
         public Orders? Order { get; set; }
 
+        public bool IsNotFound { get; set; }
         public bool IsConflict { get; set; }
     }
 }

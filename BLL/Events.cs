@@ -16,9 +16,14 @@ namespace BLL
         }
         public async Task<List<DTO.Events>> SelectAllAsync()
         {
-            var e1 = await e.GetEventAsync();
-            
-            return Converter.EventConverters.convertToDtoList(e1);
+            var events = await e.GetEventAsync(DateTime.Now);
+            return events.Select(Converter.EventConverters.FromSummary).ToList();
+        }
+
+        public async Task<DTO.Events?> GetByIdAsync(int id)
+        {
+            var item = await e.GetEventById(id);
+            return item == null ? null : Converter.EventConverters.FromSummary(item);
         }
 
         public async Task<List<DTO.Events>> GetTop10EventsAsync(DateTime date)
@@ -29,27 +34,8 @@ namespace BLL
 
         public async Task<List<DTO.SeatDto>?> GetSeatsByEventId(int eventId)
         {
-            // שליפת האירוע
-            var currentEvent = await e.GetEventById(eventId);
-
-            // בדיקה שהאירוע קיים ופעיל
-            if (currentEvent == null || !currentEvent.IsActive)
-            {
-                return null;
-            }
-
-            // בדיקה שהאירוע עדיין לא התחיל
-            if (currentEvent.StartDateTime <= DateTime.Now)
-            {
-                return null;
-            }
-
-            // שליפת המושבים
-            var seats = await e.GetSeatsByEventId(eventId);
-
-            // המרה ל-DTO וחישוב המחירים
-            return Converter.SeatConverters.ConvertToDtoList(
-                seats, currentEvent.BasePrice);
+            var map = await e.GetSeatsByEventId(eventId);
+            return map == null ? null : Converter.SeatConverters.ConvertToDtoList(map.Seats, map.BasePrice);
         }
     }
 }

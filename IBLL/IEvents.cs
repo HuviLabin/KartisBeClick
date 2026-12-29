@@ -10,6 +10,7 @@ namespace IBLL
     {
         public Task<List<DTO.Events>> SelectAllAsync();
         public Task<List<DTO.Events>> GetTop10EventsAsync(DateTime date);
+        Task<DTO.Events?> GetByIdAsync(int id);
         Task<List<DTO.SeatDto>?> GetSeatsByEventId(int eventId);
     }
 }

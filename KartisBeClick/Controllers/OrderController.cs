@@ -1,133 +1,88 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using DTO;
+using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel.DataAnnotations;
+using System.Net;
 
-namespace KartisBeClick.Controllers
+namespace KartisBeClick.Controllers;
+
+[ApiController]
+[Route("api/orders")]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+public class OrderController : ControllerBase
 {
-    public class OrderController : Controller
+    private readonly IBLL.IOrder orders;
+    private readonly IWebHostEnvironment environment;
+
+    public OrderController(IBLL.IOrder orders, IWebHostEnvironment environment)
     {
-        IBLL.IOrder o;
+        this.orders = orders;
+        this.environment = environment;
+    }
 
-        public OrderController(IBLL.IOrder o)
-        {
-            this.o = o;
-        }
+    private bool LocalDevelopment() => environment.IsDevelopment() &&
+        HttpContext.Connection.RemoteIpAddress is { } ip && IPAddress.IsLoopback(ip);
 
-        [HttpGet("search")]
-        public async Task<ActionResult<DTO.Orders>> SearchForAnOrder(string Email, string OrderNumber)
-        {
-            var order = await o.SearchForAnOrder(Email, OrderNumber);
-            return order is null ? NotFound() : Ok(order);
-        }
+    [HttpGet]
+    public async Task<ActionResult<List<Orders>>> GetAll()
+    {
+        if (!LocalDevelopment()) return NotFound();
+        return Ok(await orders.GetAllAsync());
+    }
 
-        [HttpPost("api/Order/create")]
-        public async Task<ActionResult<DTO.OrderResultDto>> CreateOrder(
-    [FromBody] DTO.CreateOrderDto orderDto)
-        {
-            if (!ModelState.IsValid)
-            {
-                return BadRequest(ModelState);
-            }
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<Orders>> Get(int id)
+    {
+        if (!LocalDevelopment()) return NotFound();
+        var order = await orders.GetByIdAsync(id);
+        return order == null ? NotFound(new { message = "הזמנה לא נמצאה" }) : Ok(order);
+    }
 
-            if (orderDto == null)
-            {
-                return BadRequest("יש לשלוח פרטי הזמנה");
-            }
+    [HttpPost("find")]
+    public async Task<ActionResult<Orders>> Find(FindOrder request)
+    {
+        var order = await orders.SearchForAnOrder(request.Email, request.OrderNumber);
+        return order == null ? NotFound(new { message = "הזמנה לא נמצאה" }) : Ok(order);
+    }
 
-            var result = await o.CreateOrder(orderDto);
+    [HttpPost]
+    [ProducesResponseType(typeof(Orders), 201)]
+    public async Task<ActionResult<Orders>> Create(CreateOrderDto request)
+    {
+        var result = await orders.CreateOrder(request);
+        if (!result.Success) return Error(result);
+        return StatusCode(201, result.Order);
+    }
 
-            if (result.IsConflict)
-            {
-                return Conflict(result);
-            }
+    [HttpPut("{orderNumber}")]
+    public async Task<ActionResult<Orders>> Update(string orderNumber, UpdateOrderDto request)
+    {
+        var result = await orders.UpdateOrder(orderNumber, request);
+        return result.Success ? Ok(result.Order) : Error(result);
+    }
 
-            if (!result.Success)
-            {
-                return BadRequest(result);
-            }
+    [HttpDelete("{orderNumber}/seats/{seatId:int}")]
+    public async Task<ActionResult<RemoveSeatResult>> RemoveSeat(string orderNumber, int seatId,
+        [FromHeader(Name = "X-Order-Email"), Required] string email)
+    {
+        var result = await orders.DeleteOrder(email, orderNumber, seatId);
+        if (!result.Success) return Error(result);
+        return Ok(new RemoveSeatResult(result.Order == null, result.Order));
+    }
 
-            return StatusCode(StatusCodes.Status201Created, result);
-        }
-        [HttpPut("api/Order/update")]
-        public async Task<ActionResult<DTO.OrderResultDto>> UpdateOrder(
-    [FromBody] DTO.UpdateOrderDto orderDto,
-    [FromServices] IWebHostEnvironment environment)
-        {
-            if (!environment.IsDevelopment() ||
-                HttpContext.Connection.RemoteIpAddress is not { } ip ||
-                !System.Net.IPAddress.IsLoopback(ip))
-            {
-                return NotFound();
-            }
+    [HttpDelete("{orderNumber}")]
+    [ProducesResponseType(204)]
+    public async Task<IActionResult> Delete(string orderNumber,
+        [FromHeader(Name = "X-Order-Email"), Required] string email)
+    {
+        var result = await orders.DeleteOrder(email, orderNumber);
+        return result.Success ? NoContent() : Error(result);
+    }
 
-            if (!ModelState.IsValid)
-            {
-                return BadRequest(ModelState);
-            }
-
-            if (orderDto == null)
-            {
-                return BadRequest("יש לשלוח פרטי הזמנה");
-            }
-
-            var result = await o.UpdateOrder(orderDto);
-
-            if (result.IsConflict)
-            {
-                return Conflict(result);
-            }
-
-            if (!result.Success)
-            {
-                return BadRequest(result);
-            }
-
-            return Ok(result);
-        }
-
-
-        [HttpDelete("api/Order/delete/{orderNumber}")]
-        public async Task<ActionResult<DTO.OrderResultDto>> DeleteOrder(
-    [FromRoute] string orderNumber,
-    [FromHeader(Name = "X-Order-Email")] string email,
-    [FromServices] IWebHostEnvironment environment)
-        {
-            // הגבלת הפעולה לסביבת פיתוח מקומית
-            if (!environment.IsDevelopment() ||
-                HttpContext.Connection.RemoteIpAddress is not { } ip ||
-                !System.Net.IPAddress.IsLoopback(ip))
-            {
-                return NotFound();
-            }
-
-            // בדיקת תקינות הנתונים
-            if (string.IsNullOrWhiteSpace(email) ||
-                string.IsNullOrWhiteSpace(orderNumber))
-            {
-                return BadRequest("יש להזין מייל ומספר הזמנה");
-            }
-
-            // פנייה לשכבה העסקית
-            var result = await o.DeleteOrder(email, orderNumber);
-
-            // ההזמנה לא נמצאה
-            if (result == null)
-            {
-                return NotFound("לא נמצאה הזמנה עם הפרטים שהוזנו");
-            }
-
-            // התנגשות בזמן המחיקה
-            if (result.IsConflict)
-            {
-                return Conflict(result);
-            }
-
-            // המחיקה נכשלה
-            if (!result.Success)
-            {
-                return BadRequest(result);
-            }
-
-            // המחיקה הצליחה
-            return Ok(result);
-        }
+    private ActionResult Error(OrderResultDto result)
+    {
+        var error = new { message = result.Message };
+        if (result.IsNotFound) return NotFound(error);
+        if (result.IsConflict) return Conflict(error);
+        return BadRequest(error);
     }
 }

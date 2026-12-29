@@ -1,18 +1,13 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using DTO;
 
-namespace IBLL
+namespace IBLL;
+
+public interface IOrder
 {
-    public interface IOrder
-    {
-        public Task<DTO.Orders?> SearchForAnOrder(string Email, string OrderNumber);
-
-        Task<DTO.OrderResultDto> CreateOrder(DTO.CreateOrderDto orderDto);
-        Task<DTO.OrderResultDto> UpdateOrder(DTO.UpdateOrderDto orderDto);
-        Task<DTO.OrderResultDto?> DeleteOrder(string email,string orderNumber);
-
-    }
+    Task<List<Orders>> GetAllAsync();
+    Task<Orders?> GetByIdAsync(int id);
+    Task<Orders?> SearchForAnOrder(string email, string orderNumber);
+    Task<OrderResultDto> CreateOrder(CreateOrderDto orderDto);
+    Task<OrderResultDto> UpdateOrder(string orderNumber, UpdateOrderDto orderDto);
+    Task<OrderResultDto> DeleteOrder(string email, string orderNumber, int? seatId = null);
 }

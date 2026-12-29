@@ -15,28 +15,37 @@ namespace BLL
             o = order;
         }
 
-        public async Task<DTO.Orders?> SearchForAnOrder(
-    string Email, string OrderNumber)
+        public async Task<List<DTO.Orders>> GetAllAsync() =>
+            (await o.GetAllAsync()).Select(Converter.OrderConverters.ConvertToDTO).ToList();
+
+        public async Task<DTO.Orders?> GetByIdAsync(int id)
         {
-            // שליפת ההזמנה והמושבים מה-DAL
-            var order = await o.SearchForAnOrder(
-                Email, OrderNumber);
-
-            // בדיקה שההזמנה קיימת
-            if (order == null)
-            {
-                return null;
-            }
-
-            // המרת ההזמנה ל-DTO
-            DTO.Orders orderDto =
-                Converter.OrderConverters.ConvertToDTO(order);
-
-            // Lazy Loading - טעינת האירוע בעת הגישה אליו
-            orderDto.EventTitle = order.Event.Title;
-
-            return orderDto;
+            var order = await o.GetByIdAsync(id);
+            return order == null ? null : Converter.OrderConverters.ConvertToDTO(order);
         }
+
+        private async Task<DAL.Models.Order?> FindOwnedAsync(string email, string number)
+        {
+            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(number))
+                return null;
+
+            var order = await o.SearchForAnOrder(email.Trim(), number.Trim());
+            if (order == null || order.OrderNumber != number.Trim() ||
+                !string.Equals(order.Email, email.Trim(), StringComparison.OrdinalIgnoreCase))
+                return null;
+            return order;
+        }
+
+        public async Task<DTO.Orders?> SearchForAnOrder(string email, string orderNumber)
+        {
+            var order = await FindOwnedAsync(email, orderNumber);
+            return order == null ? null : Converter.OrderConverters.ConvertToDTO(order);
+        }
+
+        private static DTO.OrderResultDto Missing(string message = "הזמנה לא נמצאה") =>
+            new() { IsNotFound = true, Message = message };
+
+        private static DTO.OrderResultDto Invalid(string message) => new() { Message = message };
 
         public async Task<DTO.OrderResultDto> CreateOrder(DTO.CreateOrderDto orderDto)
         {
@@ -76,7 +85,10 @@ namespace BLL
             var currentEvent = await o.GetEventById(orderDto.EventId);
 
             // בדיקה שהאירוע קיים ופעיל
-            if (currentEvent == null || !currentEvent.IsActive)
+            if (currentEvent == null)
+                return Missing("ההצגה לא נמצאה");
+
+            if (!currentEvent.IsActive)
             {
                 return new DTO.OrderResultDto
                 {
@@ -104,11 +116,14 @@ namespace BLL
                 return new DTO.OrderResultDto
                 {
                     Success = false,
-                    Message = "אחד או יותר מהמושבים אינם קיימים"
+                    IsNotFound = true, Message = "אחד או יותר מהמושבים אינם קיימים"
                 };
             }
 
             // בדיקת זמינות המושבים
+            if (!orderDto.NeedsAccessibility && seats.Any(s => s.IsAccessible))
+                return Invalid("לבחירת מושב נגיש יש לסמן צורך בנגישות");
+
             bool available = await o.AreSeatsAvailable(
                 orderDto.EventId, orderDto.SeatIds);
 
@@ -161,7 +176,6 @@ namespace BLL
                 return new DTO.OrderResultDto
                 {
                     Success = false,
-                    IsConflict = true,
                     Message = "מספר ההזמנה כבר קיים. יש לנסות שוב."
                 };
             }
@@ -181,231 +195,60 @@ namespace BLL
             {
                 Success = true,
                 Message = "ההזמנה בוצעה בהצלחה",
-                Order = Converter.OrderConverters.ConvertToDTO(savedOrder)
+                Order = await GetByIdAsync(savedOrder.Id)
             };
 
 
         }
 
-        public async Task<DTO.OrderResultDto> UpdateOrder(
-    DTO.UpdateOrderDto orderDto)
+        public async Task<DTO.OrderResultDto> UpdateOrder(string orderNumber, DTO.UpdateOrderDto orderDto)
         {
-            // שליפת ההזמנה הקיימת
-            var existingOrder = await o.SearchForAnOrder(
-                orderDto.OriginalEmail.Trim(),
-                orderDto.OrderNumber.Trim());
+            var order = await FindOwnedAsync(orderDto.Email, orderNumber);
+            if (order == null)
+                return Missing();
+            if (order.Event.StartDateTime <= DateTime.Now)
+                return Invalid("לא ניתן לערוך הזמנה לאחר תחילת ההצגה");
+            if (!orderDto.NeedsAccessibility && order.OrderSeats.Any(s => s.Seat.IsAccessible))
+                return Invalid("לא ניתן לבטל את בקשת הנגישות כשיש מושב נגיש בהזמנה");
 
-            // בדיקה שההזמנה קיימת
-            if (existingOrder == null)
+            Converter.OrderConverters.UpdateModel(order, orderDto);
+            return await SaveAsync(order);
+        }
+
+        public async Task<DTO.OrderResultDto> DeleteOrder(string email, string orderNumber, int? seatId = null)
+        {
+            var order = await FindOwnedAsync(email, orderNumber);
+            if (order == null)
+                return Missing();
+            if (order.Event.StartDateTime < DateTime.Now.AddHours(24))
+                return Invalid("ניתן לבטל רק כשנותרו לפחות 24 שעות להצגה");
+
+            if (seatId.HasValue)
             {
-                return new DTO.OrderResultDto
+                var seat = order.OrderSeats.SingleOrDefault(s => s.SeatId == seatId);
+                if (seat == null)
+                    return Missing("המושב לא נמצא בהזמנה");
+                if (order.OrderSeats.Count > 1)
                 {
-                    Success = false,
-                    Message = "לא נמצאה הזמנה עם הפרטים שהוזנו"
-                };
-            }
-
-            // שליפת האירוע של ההזמנה
-            var currentEvent = await o.GetEventById(
-                existingOrder.EventId);
-
-            // בדיקה שהאירוע קיים ופעיל
-            if (currentEvent == null || !currentEvent.IsActive)
-            {
-                return new DTO.OrderResultDto
-                {
-                    Success = false,
-                    Message = "האירוע אינו קיים או אינו פעיל"
-                };
-            }
-
-            // בדיקה שהאירוע עדיין לא התחיל
-            if (currentEvent.StartDateTime <= DateTime.Now)
-            {
-                return new DTO.OrderResultDto
-                {
-                    Success = false,
-                    Message = "לא ניתן לערוך הזמנה לאירוע שכבר התחיל"
-                };
-            }
-
-            // בדיקה שנבחר לפחות מושב אחד
-            if (orderDto.SeatIds == null ||
-                orderDto.SeatIds.Count == 0)
-            {
-                return new DTO.OrderResultDto
-                {
-                    Success = false,
-                    Message = "יש לבחור לפחות מושב אחד"
-                };
-            }
-
-            // בדיקה שאין מושבים כפולים
-            if (orderDto.SeatIds.Distinct().Count() !=
-                orderDto.SeatIds.Count)
-            {
-                return new DTO.OrderResultDto
-                {
-                    Success = false,
-                    Message = "לא ניתן לבחור את אותו מושב פעמיים"
-                };
-            }
-
-            // שליפת המושבים שנבחרו
-            var seats = await o.GetSeatsByIds(orderDto.SeatIds);
-
-            // בדיקה שכל המושבים קיימים
-            if (seats.Count != orderDto.SeatIds.Count)
-            {
-                return new DTO.OrderResultDto
-                {
-                    Success = false,
-                    Message = "אחד או יותר מהמושבים אינם קיימים"
-                };
-            }
-
-            // בדיקת זמינות המושבים
-            bool available = await o.AreSeatsAvailableForUpdate(
-                existingOrder.EventId,
-                existingOrder.Id,
-                orderDto.SeatIds);
-
-            if (!available)
-            {
-                return new DTO.OrderResultDto
-                {
-                    Success = false,
-                    IsConflict = true,
-                    Message = "אחד או יותר מהמושבים כבר תפוסים"
-                };
-            }
-
-            // עדכון פרטי המזמין
-            Converter.OrderConverters.UpdateModel(
-                existingOrder, orderDto);
-
-            // מציאת המושבים שהמשתמש הסיר
-            var seatsToRemove = existingOrder.OrderSeats
-                .Where(os => !orderDto.SeatIds.Contains(os.SeatId))
-                .ToList();
-
-            // הסרת המושבים מההזמנה
-            foreach (var seat in seatsToRemove)
-            {
-                existingOrder.OrderSeats.Remove(seat);
-            }
-
-            // הוספת המושבים החדשים
-            foreach (var seat in seats)
-            {
-                bool alreadyExists = existingOrder.OrderSeats
-                    .Any(os => os.SeatId == seat.Id);
-
-                if (!alreadyExists)
-                {
-                    decimal seatPrice = Math.Round(
-                        currentEvent.BasePrice *
-                        seat.Zone.PriceMultiplier,
-                        2,
-                        MidpointRounding.AwayFromZero);
-
-                    DAL.Models.OrderSeat newSeat =
-                        new DAL.Models.OrderSeat();
-
-                    newSeat.OrderId = existingOrder.Id;
-                    newSeat.EventId = existingOrder.EventId;
-                    newSeat.SeatId = seat.Id;
-                    newSeat.Price = seatPrice;
-
-                    existingOrder.OrderSeats.Add(newSeat);
+                    order.OrderSeats.Remove(seat);
+                    order.TotalPrice = order.OrderSeats.Sum(s => s.Price);
+                    return await SaveAsync(order);
                 }
             }
 
-            // חישוב המחיר הכולל המעודכן
-            existingOrder.TotalPrice = existingOrder.OrderSeats
-                .Sum(os => os.Price);
-
-            // שמירת השינויים במסד הנתונים
-            bool updated = await o.UpdateOrder(
-                existingOrder, seatsToRemove);
-
-            if (!updated)
-            {
-                return new DTO.OrderResultDto
-                {
-                    Success = false,
-                    IsConflict = true,
-                    Message = "חל שינוי בהזמנה או בזמינות המושבים. יש לנסות שוב"
-                };
-            }
-
-            // החזרת ההזמנה המעודכנת
-            return new DTO.OrderResultDto
-            {
-                Success = true,
-                Message = "ההזמנה עודכנה בהצלחה",
-                Order = Converter.OrderConverters.ConvertToDTO(
-                    existingOrder)
-            };
+            if (!await o.DeleteOrder(order))
+                return Invalid("ההזמנה השתנתה, יש לנסות שוב");
+            return new DTO.OrderResultDto { Success = true };
         }
-        public async Task<DTO.OrderResultDto?> DeleteOrder(
-    string email,
-    string orderNumber)
+
+        private async Task<DTO.OrderResultDto> SaveAsync(DAL.Models.Order order)
         {
-            // שליפת ההזמנה הקיימת
-            var existingOrder = await o.SearchForAnOrder(
-                email.Trim(),
-                orderNumber.Trim());
-
-            // בדיקה שההזמנה קיימת
-            if (existingOrder == null)
-            {
-                return null;
-            }
-
-            // שליפת האירוע
-            var currentEvent = await o.GetEventById(
-                existingOrder.EventId);
-
-            // בדיקה שהאירוע קיים
-            if (currentEvent == null)
-            {
-                return new DTO.OrderResultDto
-                {
-                    Success = false,
-                    Message = "האירוע אינו קיים"
-                };
-            }
-
-            // בדיקה שהאירוע עדיין לא התחיל
-            if (currentEvent.StartDateTime <= DateTime.Now)
-            {
-                return new DTO.OrderResultDto
-                {
-                    Success = false,
-                    Message = "לא ניתן למחוק הזמנה לאירוע שכבר התחיל"
-                };
-            }
-
-            // מחיקת ההזמנה
-            bool deleted = await o.DeleteOrder(existingOrder);
-
-            // בדיקה שהמחיקה הצליחה
-            if (!deleted)
-            {
-                return new DTO.OrderResultDto
-                {
-                    Success = false,
-                    IsConflict = true,
-                    Message = "ההזמנה השתנתה או כבר נמחקה"
-                };
-            }
-
-            // החזרת תשובה למשתמש
+            if (!await o.SaveAsync())
+                return Invalid("ההזמנה השתנתה, יש לנסות שוב");
             return new DTO.OrderResultDto
             {
                 Success = true,
-                Message = "ההזמנה נמחקה בהצלחה"
+                Order = Converter.OrderConverters.ConvertToDTO(order)
             };
         }
     }

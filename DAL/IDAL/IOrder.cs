@@ -17,14 +17,10 @@ namespace DAL.IDAL
 
         Task<bool> AreSeatsAvailable(int eventId, List<int> seatIds);
 
-        Task<bool> IsOrderNumberExistsAsync(string number);
-
-        Task<DAL.Models.Order?> CreateOrder(DAL.Models.Order order);
-        Task<bool> AreSeatsAvailableForUpdate(int eventId,int orderId,List<int> seatIds);
-        Task<bool> UpdateOrder(DAL.Models.Order order,List<DAL.Models.OrderSeat> seatsToRemove);
-        Task<bool> DeleteOrder(DAL.Models.Order order);
+        Task<List<Models.Order>> GetAllAsync();
+        Task<Models.Order?> GetByIdAsync(int id);
+        Task<Models.Order?> CreateOrder(Models.Order order);
+        Task<bool> SaveAsync();
+        Task<bool> DeleteOrder(Models.Order order);
     }
 }
-
-
-

@@ -17,21 +17,30 @@ namespace DAL
 
     public class Order: IDAL.IOrder
     {
-        private KartisBeClickContext db;
+        private readonly KartisBeClickContext db;
 
         public Order(KartisBeClickContext db)
         {
             this.db = db;
         }
 
-        public async Task<DAL.Models.Order?> SearchForAnOrder(string email, string orderNumber)
+        private IQueryable<Models.Order> Details() => db.Orders
+            .Include(o => o.OrderSeats).ThenInclude(s => s.Seat).ThenInclude(s => s.Zone);
+
+        public Task<List<Models.Order>> GetAllAsync() =>
+            Details().Include(o => o.Event).AsNoTracking().ToListAsync();
+
+        public async Task<Models.Order?> GetByIdAsync(int id)
         {
-            return await db.Orders
-                .Include(o => o.OrderSeats)
-                .FirstOrDefaultAsync(o =>
-                    o.Email == email &&
-                    o.OrderNumber == orderNumber);
+            var order = await Details().AsNoTracking().SingleOrDefaultAsync(o => o.Id == id);
+            if (order != null)
+                await order.LoadEventAsync();
+            return order;
         }
+
+        public Task<Models.Order?> SearchForAnOrder(string email, string orderNumber) =>
+            Details().Include(o => o.Event).SingleOrDefaultAsync(o =>
+                o.OrderNumber == orderNumber && o.Email.ToUpper() == email.ToUpper());
 
         public async Task<DAL.Models.Event?> GetEventById(int eventId)
         {
@@ -58,11 +67,6 @@ namespace DAL
                                 seatIds.Contains(os.SeatId));
 
             return !isTaken;
-        }
-
-        public Task<bool> IsOrderNumberExistsAsync(string number)
-        {
-            return db.Orders.AnyAsync(order => order.OrderNumber == number);
         }
 
         public async Task<DAL.Models.Order?> CreateOrder(DAL.Models.Order order)
@@ -97,61 +101,11 @@ namespace DAL
             }
         }
 
-        public async Task<DAL.Models.Order?> GetOrderForUpdate(string email,string orderNumber)
-        {
-            return await db.Orders
-                .Include(o => o.OrderSeats)
-                .FirstOrDefaultAsync(o =>
-                    o.Email == email &&
-                    o.OrderNumber == orderNumber);
-        }
-
-        public async Task<bool> AreSeatsAvailableForUpdate(int eventId,int orderId,List<int> seatIds)
-        {
-            bool isTaken = await db.OrderSeats
-                .AnyAsync(os =>
-                    os.EventId == eventId &&
-                    os.OrderId != orderId &&
-                    seatIds.Contains(os.SeatId));
-
-            return !isTaken;
-        }
-
-        public async Task<bool> UpdateOrder(DAL.Models.Order order,List<DAL.Models.OrderSeat> seatsToRemove)
+        public async Task<bool> SaveAsync()
         {
             try
             {
-                db.OrderSeats.RemoveRange(seatsToRemove);
-
                 await db.SaveChangesAsync();
-
-                return true;
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                return false;
-            }
-            catch (DbUpdateException ex) when
-                (ex.InnerException is SqlException sqlEx &&
-                 (sqlEx.Number == 2601 || sqlEx.Number == 2627) &&
-                 sqlEx.Message.Contains("UQ_OrderSeats_Event_Seat"))
-            {
-                return false;
-            }
-        }
-        public async Task<bool> DeleteOrder(DAL.Models.Order order)
-        {
-            try
-            {
-                // מחיקת המושבים המשויכים להזמנה
-                db.OrderSeats.RemoveRange(order.OrderSeats);
-
-                // מחיקת ההזמנה
-                db.Orders.Remove(order);
-
-                // שמירת השינויים במסד הנתונים
-                await db.SaveChangesAsync();
-
                 return true;
             }
             catch (DbUpdateConcurrencyException)
@@ -160,5 +114,11 @@ namespace DAL
             }
         }
 
+        public Task<bool> DeleteOrder(Models.Order order)
+        {
+            db.OrderSeats.RemoveRange(order.OrderSeats);
+            db.Orders.Remove(order);
+            return SaveAsync();
+        }
     }
 }

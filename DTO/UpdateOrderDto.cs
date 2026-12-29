@@ -9,15 +9,6 @@ namespace DTO
 {
     public class UpdateOrderDto
     {
-        [Required(ErrorMessage = "יש להזין מספר הזמנה")]
-        [StringLength(20)]
-        public string OrderNumber { get; set; } = string.Empty;
-
-        [Required(ErrorMessage = "יש להזין את המייל המקורי")]
-        [EmailAddress]
-        [StringLength(100)]
-        public string OriginalEmail { get; set; } = string.Empty;
-
         [Required(ErrorMessage = "שם מלא הוא שדה חובה")]
         [StringLength(50, MinimumLength = 2)]
         public string FullName { get; set; } = string.Empty;
@@ -33,9 +24,5 @@ namespace DTO
         public string Phone { get; set; } = string.Empty;
 
         public bool NeedsAccessibility { get; set; }
-
-        [Required]
-        [MinLength(1, ErrorMessage = "יש לבחור לפחות מושב אחד")]
-        public List<int> SeatIds { get; set; } = new();
     }
 }

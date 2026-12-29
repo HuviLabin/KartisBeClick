@@ -9,7 +9,7 @@ namespace BLL.Converter
     public class SeatConverters
     {
         public static DTO.SeatDto ConvertToDTO(
-            DAL.Models.Seat seat,
+            DAL.IDAL.SeatInfo seat,
             decimal basePrice)
         {
             DTO.SeatDto s = new DTO.SeatDto();
@@ -18,22 +18,22 @@ namespace BLL.Converter
             s.RowNumber = seat.RowNumber;
             s.SeatNumber = seat.SeatNumber;
             s.ZoneId = seat.ZoneId;
-            s.ZoneName = seat.Zone.Name;
-            s.Color = seat.Zone.Color;
+            s.ZoneName = seat.ZoneName;
+            s.Color = seat.Color;
             s.IsAccessible = seat.IsAccessible;
 
             s.Price = Math.Round(
-                basePrice * seat.Zone.PriceMultiplier,
+                basePrice * seat.Multiplier,
                 2,
                 MidpointRounding.AwayFromZero);
 
-            s.IsAvailable = !seat.OrderSeats.Any();
+            s.IsAvailable = seat.IsAvailable;
 
             return s;
         }
 
         public static List<DTO.SeatDto> ConvertToDtoList(
-            List<DAL.Models.Seat> seats,
+            List<DAL.IDAL.SeatInfo> seats,
             decimal basePrice)
         {
             List<DTO.SeatDto> result = new List<DTO.SeatDto>();

@@ -15,11 +15,13 @@ builder.Services.AddScoped<DAL.IDAL.IEvents,DAL.Events>();
 builder.Services.AddScoped<IBLL.IOrder, BLL.Order>();
 builder.Services.AddScoped<DAL.IDAL.IOrder, DAL.Order>();
 
-builder.Services.AddScoped<IBLL.IOrder, BLL.Order>();
-builder.Services.AddScoped<DAL.IDAL.IOrder, DAL.Order>();
-
-builder.Services.AddScoped<IBLL.IEvents, BLL.Events>();
-builder.Services.AddScoped<DAL.IDAL.IEvents, DAL.Events>();
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AngularClient", policy =>
+        policy.WithOrigins("http://localhost:4200")
+              .AllowAnyHeader()
+              .AllowAnyMethod());
+});
 
 builder.Services.AddDbContext<DAL.Models.KartisBeClickContext>(
     options =>
@@ -42,7 +44,13 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
+else
+{
+    app.UseHttpsRedirection();
+}
+
+app.UseRouting();
+app.UseCors("AngularClient");
 
 app.UseAuthorization();
 

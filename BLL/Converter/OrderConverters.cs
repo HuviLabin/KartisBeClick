@@ -21,7 +21,14 @@ namespace BLL.Converter
             o.OrderNumber = order.OrderNumber;
             o.Phone = order.Phone;
             o.TermsAccepted = order.TermsAccepted;
-            o.SeatIds = order.OrderSeats.Select(os => os.SeatId).ToList();
+            o.EventTitle = order.Event.Title;
+            o.EventStartDateTime = order.Event.StartDateTime;
+            var now = DateTime.Now;
+            o.CanEdit = o.EventStartDateTime > now;
+            o.CanCancel = o.EventStartDateTime >= now.AddHours(24);
+            o.Seats = order.OrderSeats.Select(s => new DTO.OrderSeatDto(
+                s.SeatId, s.Seat.RowNumber, s.Seat.SeatNumber, s.Seat.Zone.Name,
+                s.Seat.IsAccessible, s.Price)).ToList();
             return o;
         }
 
@@ -38,10 +45,9 @@ namespace BLL.Converter
 
             return order;
         }
-        public static void UpdateModel(DAL.Models.Order order,DTO.UpdateOrderDto orderDto)
+        public static void UpdateModel(DAL.Models.Order order, DTO.UpdateOrderDto orderDto)
         {
             order.FullName = orderDto.FullName.Trim();
-            order.Email = orderDto.Email.Trim();
             order.Phone = orderDto.Phone.Trim();
             order.NeedsAccessibility = orderDto.NeedsAccessibility;
         }

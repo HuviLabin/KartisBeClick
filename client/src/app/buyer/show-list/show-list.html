@@ -1,1 +1,15 @@
-<p>show-list works!</p>
+<h1>הצגות</h1>
+
+@if (loading()) {
+  <p>טוען הצגות...</p>
+} @else if (error()) {
+  <p>{{ error() }}</p>
+} @else {
+  <ul>
+    @for (event of events(); track event.id) {
+      <li>{{ event.title }} – {{ event.availableSeats }} מקומות פנויים</li>
+    } @empty {
+      <li>אין הצגות להצגה כרגע</li>
+    }
+  </ul>
+}

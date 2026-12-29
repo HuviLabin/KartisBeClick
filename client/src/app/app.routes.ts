@@ -6,11 +6,11 @@ export const routes: Routes = [
     loadComponent: () => import('./buyer/home/home').then(m => m.Home)
   },
   {
-    path: 'shows',
+    path: 'events',
     loadComponent: () => import('./buyer/show-list/show-list').then(m => m.ShowList)
   },
   {
-    path: 'find-order',
+    path: 'orders/find',
     loadComponent: () => import('./buyer/find-order/find-order').then(m => m.FindOrder)
   },
   {

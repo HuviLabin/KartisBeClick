@@ -4,12 +4,39 @@
   <p>טוען הצגות...</p>
 } @else if (error()) {
   <p>{{ error() }}</p>
+} @else if (events().length === 0) {
+  <p>אין הצגות קרובות כרגע</p>
 } @else {
-  <ul>
-    @for (event of events(); track event.id) {
-      <li>{{ event.title }} – {{ event.availableSeats }} מקומות פנויים</li>
+  <section class="filters">
+    <label>
+      חיפוש לפי שם
+      <input type="text" [(ngModel)]="searchText" />
+    </label>
+
+    <label>
+      מתאריך
+      <input type="date" [(ngModel)]="fromDate" />
+    </label>
+
+    <label>
+      עד תאריך
+      <input type="date" [(ngModel)]="toDate" />
+    </label>
+
+    <label class="checkbox">
+      <input type="checkbox" [(ngModel)]="onlyAvailable" />
+      רק הצגות שיש בהן מקום
+    </label>
+
+    <button type="button" (click)="clearFilters()">ניקוי הסינון</button>
+    <p>נמצאו {{ filteredEvents().length }} הצגות</p>
+  </section>
+
+  <div class="cards">
+    @for (event of filteredEvents(); track event.id) {
+      <app-event-card [event]="event" />
     } @empty {
-      <li>אין הצגות להצגה כרגע</li>
+      <p>לא נמצאו הצגות שמתאימות לחיפוש</p>
     }
-  </ul>
+  </div>
 }

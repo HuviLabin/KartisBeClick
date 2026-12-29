@@ -1,1 +1,20 @@
-<p>home works!</p>
+<h1>בוחרים כיסא, ויוצאים להצגה</h1>
+<a class="find-order" routerLink="/orders/find">מצא את ההזמנה שלי</a>
+
+<h2>ההצגות הקרובות</h2>
+
+@if (loading()) {
+  <p>טוען הצגות...</p>
+} @else if (error()) {
+  <p>{{ error() }}</p>
+} @else {
+  <div class="cards">
+    @for (event of upcomingEvents(); track event.id) {
+      <app-event-card [event]="event" />
+    } @empty {
+      <p>אין הצגות קרובות כרגע</p>
+    }
+  </div>
+
+  <p><a routerLink="/events">לכל ההצגות</a></p>
+}

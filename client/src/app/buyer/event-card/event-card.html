@@ -1,0 +1,20 @@
+<article class="card">
+  <h2>{{ event().title }}</h2>
+
+  <p>תאריך: {{ event().startDateTime | date: 'dd/MM/yyyy' }}</p>
+  <p>שעה: {{ event().startDateTime | date: 'HH:mm' }}</p>
+  <p>החל מ-{{ event().minPrice | number: '1.0-2' }} ₪</p>
+
+  @if (event().availableSeats > 0) {
+    <p>{{ event().availableSeats }} מקומות פנויים</p>
+  } @else {
+    <p>
+      <span class="sold-out">אזל</span>
+      @if (event().availableAccessibleSeats > 0) {
+        <span> נותרו מושבי נגישות</span>
+      }
+    </p>
+  }
+
+  <a [routerLink]="['/events', event().id]">למפת המושבים</a>
+</article>

@@ -10,7 +10,7 @@ public record SeatMap(decimal BasePrice, List<SeatInfo> Seats);
 public interface IEvents
 {
     Task<List<EventSummary>> GetEventAsync(DateTime now);
-    Task<List<Event>> GetTop10EventsAsync(DateTime date);
+    Task<List<EventSummary>> GetTop10EventsAsync(DateTime date);
     Task<EventSummary?> GetEventById(int eventId);
     Task<SeatMap?> GetSeatsByEventId(int eventId);
 }

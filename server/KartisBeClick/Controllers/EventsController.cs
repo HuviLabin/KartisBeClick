@@ -4,7 +4,7 @@ namespace KartisBeClick.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class EventsController : Controller
+    public class EventsController : ControllerBase
     {
         IBLL.IEvents e;
 

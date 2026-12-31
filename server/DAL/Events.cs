@@ -26,14 +26,13 @@ namespace DAL
             Summaries(db.Events.Where(ev => ev.IsActive && ev.StartDateTime > now)
                 .OrderBy(ev => ev.StartDateTime)).ToListAsync();
 
-        public async Task<List<Event>> GetTop10EventsAsync(DateTime date)
-        {
-            return await db.Events
-                .Where(ev => ev.IsActive)
-                .OrderByDescending(ev => ev.StartDateTime)
-                .Take(10)
-                .ToListAsync();
-        }
+        public Task<List<IDAL.EventSummary>> GetTop10EventsAsync(DateTime date) =>
+              Summaries(db.Events
+              .Where(ev => ev.IsActive
+                   && ev.StartDateTime > DateTime.Now
+                   && ev.StartDateTime >= date)
+              .OrderBy(ev => ev.StartDateTime)
+              .Take(10)).ToListAsync();
 
         public Task<IDAL.EventSummary?> GetEventById(int eventId) =>
             Summaries(db.Events.Where(ev => ev.Id == eventId)).SingleOrDefaultAsync();

@@ -1,0 +1,89 @@
+.message {
+  padding: 12px;
+  border-radius: 6px;
+  background-color: #fff3cd;
+}
+
+.accessibility {
+  display: block;
+  margin: 16px 0;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.sample {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  vertical-align: middle;
+}
+
+.hall {
+  overflow-x: auto;
+}
+
+.stage {
+  width: 760px;
+  margin-bottom: 16px;
+  padding: 8px 0;
+  border-radius: 6px;
+  color: white;
+  background-color: #1f2a44;
+  text-align: center;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 760px;
+  margin-bottom: 6px;
+}
+
+.row-number {
+  width: 70px;
+}
+
+.seat {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid #8a94a8;
+  border-radius: 6px;
+  color: #1f2a44;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.seat:disabled {
+  cursor: not-allowed;
+}
+
+.taken {
+  color: #6b7280;
+  background-color: #d1d5db;
+}
+
+.selected {
+  color: white;
+  background-color: #1f2a44;
+}
+
+.summary {
+  margin-top: 24px;
+  padding: 16px;
+  border-radius: 8px;
+  background-color: white;
+}
+
+.total {
+  font-size: 18px;
+  font-weight: bold;
+}

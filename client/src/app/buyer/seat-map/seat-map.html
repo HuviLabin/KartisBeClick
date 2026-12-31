@@ -1,0 +1,82 @@
+@if (loading()) {
+  <p>טוען את מפת המושבים...</p>
+} @else if (error()) {
+  <p>{{ error() }}</p>
+} @else if (event(); as show) {
+  <h1>{{ show.title }}</h1>
+  <p>{{ show.startDateTime | date: 'dd/MM/yyyy' }} בשעה {{ show.startDateTime | date: 'HH:mm' }}</p>
+  <p>{{ show.description }}</p>
+
+  @if (readOnlyMessage()) {
+    <p class="message">{{ readOnlyMessage() }}</p>
+  } @else {
+    <label class="accessibility">
+      <input type="checkbox" [checked]="needsAccessibility()" (change)="toggleAccessibility()" />
+      נדרשת נגישות (פותח לבחירה את המושבים שמסומנים ב-♿)
+    </label>
+  }
+
+  <ul class="legend">
+    @for (zone of zones(); track zone.zoneId) {
+      <li>
+        <span class="sample" [style.background-color]="zone.color"></span>
+        {{ zone.zoneName }} – {{ zone.price | number: '1.0-2' }} ₪
+      </li>
+    }
+    <li><span class="sample taken"></span> תפוס</li>
+    <li><span class="sample selected"></span> נבחר</li>
+    <li>♿ מושב נגישות</li>
+  </ul>
+
+  @if (rows().length === 0) {
+    <p>לא נמצאו מושבים להצגה הזו</p>
+  } @else {
+    <div class="hall">
+      <div class="stage">במה</div>
+
+      @for (row of rows(); track row.rowNumber) {
+        <div class="row">
+          <span class="row-number">שורה {{ row.rowNumber }}</span>
+
+          @for (seat of row.seats; track seat.id) {
+            <button
+              type="button"
+              class="seat"
+              [class.taken]="!seat.isAvailable"
+              [class.selected]="isSelected(seat)"
+              [style.background-color]="seat.isAvailable && !isSelected(seat) ? seat.color : null"
+              [disabled]="!canSelect(seat)"
+              (click)="toggleSeat(seat)"
+            >
+              {{ seat.seatNumber }}
+              @if (seat.isAccessible) {
+                <span>♿</span>
+              }
+            </button>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  @if (!readOnlyMessage()) {
+    <section class="summary">
+      <h2>המושבים שבחרת</h2>
+
+      @for (seat of selectedSeats(); track seat.id) {
+        <p>
+          שורה {{ seat.rowNumber }}, מושב {{ seat.seatNumber }} ({{ seat.zoneName }}) –
+          {{ seat.price | number: '1.0-2' }} ₪
+        </p>
+      } @empty {
+        <p>עדיין לא נבחרו מושבים</p>
+      }
+
+      <p class="total">סך הכול: {{ total() | number: '1.0-2' }} ₪</p>
+
+      <button type="button" [disabled]="selectedSeats().length === 0" (click)="continueToOrder()">
+        להזמנה
+      </button>
+    </section>
+  }
+}

@@ -27,6 +27,8 @@ export class SeatMap implements OnInit {
   loading = signal(true);
   error = signal('');
 
+  notice = signal('');
+
   selectedIds = signal<number[]>([]);
   needsAccessibility = signal(false);
 
@@ -66,6 +68,10 @@ export class SeatMap implements OnInit {
 
   // חלק 4: טעינה מהשרת
   ngOnInit(): void {
+
+    this.notice.set(this.bookingService.message());
+    this.bookingService.message.set('');
+
     const id = Number(this.route.snapshot.paramMap.get('id'));
 
     forkJoin({

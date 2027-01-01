@@ -7,6 +7,10 @@
   <p>{{ show.startDateTime | date: 'dd/MM/yyyy' }} בשעה {{ show.startDateTime | date: 'HH:mm' }}</p>
   <p>{{ show.description }}</p>
 
+  @if (notice()) {
+  <p class="message">{{ notice() }}</p>
+}
+
   @if (readOnlyMessage()) {
     <p class="message">{{ readOnlyMessage() }}</p>
   } @else {

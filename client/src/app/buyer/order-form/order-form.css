@@ -1,0 +1,43 @@
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 32px;
+}
+
+form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 280px;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.checkbox {
+  flex-direction: row;
+  align-items: center;
+}
+
+.field-error {
+  min-height: 20px;
+  color: #b3261e;
+  font-size: 14px;
+}
+
+.summary {
+  min-width: 260px;
+  padding: 16px;
+  border-radius: 8px;
+  background-color: white;
+}
+
+.total {
+  font-size: 18px;
+  font-weight: bold;
+}

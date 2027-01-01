@@ -1,0 +1,82 @@
+@if (event(); as show) {
+  <h1>פרטי ההזמנה</h1>
+
+  <div class="layout">
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <label>
+        שם מלא
+        <input type="text" formControlName="fullName" />
+      </label>
+      <div class="field-error">
+        @if (hasError('fullName', 'required')) {
+          <span>יש להזין שם מלא</span>
+        } @else if (hasError('fullName', 'minlength') || hasError('fullName', 'maxlength')) {
+          <span>השם צריך להכיל 2 עד 50 תווים</span>
+        }
+      </div>
+
+      <label>
+        אימייל
+        <input type="email" formControlName="email" />
+      </label>
+      <div class="field-error">
+        @if (hasError('email', 'required')) {
+          <span>יש להזין אימייל</span>
+        } @else if (hasError('email', 'email') || hasError('email', 'maxlength')) {
+          <span>כתובת האימייל אינה תקינה</span>
+        }
+      </div>
+
+      <label>
+        טלפון
+        <input type="tel" formControlName="phone" />
+      </label>
+      <div class="field-error">
+        @if (hasError('phone', 'required')) {
+          <span>יש להזין טלפון</span>
+        } @else if (hasError('phone', 'pattern')) {
+          <span>הטלפון צריך להכיל 9 או 10 ספרות ולהתחיל ב-0</span>
+        }
+      </div>
+
+      <label class="checkbox">
+        <input type="checkbox" formControlName="needsAccessibility" />
+        נדרשת נגישות
+      </label>
+      <div class="field-error">
+        @if (hasError('needsAccessibility', 'required')) {
+          <span>בחרת מושב נגישות, ולכן יש לסמן את בקשת הנגישות</span>
+        }
+      </div>
+
+      <label class="checkbox">
+        <input type="checkbox" formControlName="termsAccepted" />
+        קראתי ואישרתי את התקנון
+      </label>
+      <div class="field-error">
+        @if (hasError('termsAccepted', 'required')) {
+          <span>יש לאשר את התקנון</span>
+        }
+      </div>
+
+      <div class="field-error">{{ error() }}</div>
+
+      <button type="submit" [disabled]="submitting()">
+        {{ submitting() ? 'שולח...' : 'שליחת ההזמנה' }}
+      </button>
+    </form>
+
+        <aside class="summary">
+      <h2>{{ show.title }}</h2>
+      <p>{{ show.startDateTime | date: 'dd/MM/yyyy' }} בשעה {{ show.startDateTime | date: 'HH:mm' }}</p>
+
+      @for (seat of seats(); track seat.id) {
+        <p>
+          שורה {{ seat.rowNumber }}, מושב {{ seat.seatNumber }} – {{ seat.price | number: '1.0-2' }} ₪
+        </p>
+      }
+
+      <p class="total">סך הכול: {{ total() | number: '1.0-2' }} ₪</p>
+    </aside>
+  </div>
+}
